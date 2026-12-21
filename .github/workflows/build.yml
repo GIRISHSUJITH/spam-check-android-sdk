@@ -1,0 +1,36 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Build SDK
+        run: |
+          rm -f local.properties
+          chmod +x gradlew
+          ./gradlew :spamcheck:assembleRelease --stacktrace
+
+      - name: Build app with the SDK
+        run: |
+          mkdir -p spam-check-app/app/libs
+          cp spamcheck/build/outputs/aar/spamcheck-release.aar spam-check-app/app/libs/
+          ./gradlew -p spam-check-app :app:assembleRelease --stacktrace
+          mkdir -p out
+          cp spamcheck/build/outputs/aar/spamcheck-release.aar out/
+          cp spam-check-app/app/build/outputs/apk/release/app-release.apk out/spam-check-app.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spam-check-sdk-and-app
+          path: out/
